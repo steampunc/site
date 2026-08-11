@@ -12,7 +12,7 @@ def ToHTML(markdown_file):
 def GetInfo(markdown_file):
     split_file = markdown_file.split("\n")
     title = split_file[1].split(": ")[1].strip(" ").strip('"')
-    date = split_file[2].split(": ")[1].strip(" ").strip("00:00:00")
+    date = split_file[2].split(":", 1)[1].strip().split()[0]
     summary = split_file[3].split(": ")[1].strip(" ").strip('"')
     
     return (title, date, summary)
@@ -30,6 +30,8 @@ shutil.copytree("chord-tool/", "_site/chord-tool")
 shutil.copyfile("utils/style.css", "_site/chord-tool/style.css")
 shutil.copytree("pretty/", "_site/pretty")
 shutil.copytree("schrodinger/", "_site/schrodinger")
+shutil.copytree("set/", "_site/set")
+shutil.copytree("vital-bk/", "_site/vital-bk")
 shutil.copytree("blog/attachments/", "_site/blog/attachments")
 
 header = ""
@@ -65,7 +67,7 @@ with open("./blog/index.html", "r") as blog_page:
                 html_post = ""
                 if (filename[-5:] == ".html"):
                     split_file = content.split("\n")
-                    html_post = "\n".join(split_file[5:]).encode("utf-8").strip()
+                    html_post = "\n".join(split_file[5:]).strip()
                 else:
                     html_post = ToHTML(content)
                 post_url = "posts/" + filename.split(".")[0] + ".html"

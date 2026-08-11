@@ -315,12 +315,12 @@ $(document).ready(function() {
 	);
 	lsys.randomize();
 	ctx.canvas.width = window.innerWidth;
-	ctx.canvas.height = window.innerHeight;
+	ctx.canvas.height = window.innerHeight * 0.985;
 
 	var frequency = 0.02;
 	var bgcolor = 0;
 	var counter = 0;
-	var nextReset = Math.floor(Math.random() * 400 + 400);
+	var nextReset = Math.floor(Math.random() * 100 + 100);
 	var dangles = [
 		(Math.random() - 0.5) * 0.8,
 		(Math.random() - 0.5) * 0.1,
@@ -355,7 +355,7 @@ $(document).ready(function() {
 				(Math.random() - 0.5) * 0.1,
 			];
 			counter = 0;
-			nextReset = Math.floor(Math.random() * 400 + 400);
+			nextReset = Math.floor(Math.random() * 100 + 100);
 			lsys.randomize();
 		}
 		setTimeout(loop, 10);

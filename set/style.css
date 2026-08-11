@@ -67,18 +67,20 @@ a {
 }
 
 svg {
+	width: 100%;
+	height: auto;
 }
 							
 .card {
-  aspect-ratio: 1.8;
-  border-radius: 20px;
-  background-color: #ffffff;
-  text-align: center;
-  padding: 20px 0;
-  font-size: 30px;
-  width: 23%;
-  border: 1px solid #000000;
-  box-shadow: 0 5px 8px 0 rgba(0,0,0,0.2),0 3px 10px 0 rgba(0,0,0,0.19) !important;
+	aspect-ratio: 1.8;
+	border-radius: 20px;
+	background-color: #ffffff;
+	text-align: center;
+	padding: 20px 0;
+	font-size: 30px;
+	width: 23%;
+	border: 1px solid #000000;
+	box-shadow: 0 5px 8px 0 rgba(0,0,0,0.2),0 3px 10px 0 rgba(0,0,0,0.19) !important;
 }
 
 .inset {
