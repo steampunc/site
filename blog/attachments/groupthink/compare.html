@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guesses by round</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#213548;font:14px/1.4 system-ui}main{max-width:980px;margin:24px auto;padding:0 16px}header,nav,footer,.size,.meta{display:flex;align-items:center;gap:8px}header,footer{justify-content:space-between;flex-wrap:wrap}button,select{font:inherit;color:inherit;background:white;border:1px solid #cbd4dc;border-radius:5px;padding:5px 9px;cursor:pointer}button[aria-pressed=true]{background:#213548;color:white;border-color:#213548}button:disabled{opacity:.4}button:hover:not(:disabled){border-color:#213548}.size{font-size:13px;color:#506476}.size i{display:inline-block;border-radius:50%;background:#51799b}#scroll{overflow:auto}svg{display:block;width:100%;min-width:775px;touch-action:pan-x pan-y}text{font:13px system-ui;fill:#526678}#tip{position:fixed;pointer-events:none;background:#213548;color:white;padding:5px 9px;border-radius:4px;font-size:13px;z-index:2}footer{border-bottom:1px solid #d8e0e6;padding:3px 0 12px}footer button{padding:3px 10px}#round{font-weight:600;min-width:74px;text-align:center}section{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:14px 0}article:only-child{grid-column:1/-1;max-width:76ch}.meta{flex-wrap:wrap;font-size:14px}.meta strong,.meta select{color:var(--ink);font-weight:650}.meta strong:before{content:"";width:10px;height:10px;display:inline-block;margin-right:6px;background:var(--ink);border-radius:50%}blockquote{margin:8px 0;font:17px/1.45 Georgia;color:#242b31}#hint{color:#53697a;font-size:13px}@media(max-width:700px){main{padding:0 10px;margin:12px auto}section{grid-template-columns:1fr;gap:10px}header{gap:10px}#hint{display:none}.size{gap:5px}nav{gap:4px}button{padding:5px 7px}}
+.remove{padding:0 6px;color:#516373;border:0;font-size:19px;line-height:1.2}.remove:hover{background:#eef2f6}#pair[hidden]{display:none}#canvas{position:relative;min-width:775px}
+.flag{position:absolute;top:0;transform:translateX(-50%);width:3.15%;height:5.6%;min-height:22px;padding:0;border:0;background:none;color:#ba3840;font-size:17px;line-height:1}
+.flag:hover,.flag[aria-current=true]{background:#ffe7e5;color:#9e202b}
+#note{font:18px/1.4 Georgia;border-left:3px solid #ba3840;padding:2px 12px;margin:15px 0}
+#note[hidden]{display:none}
+#scroll svg{min-width:0}
+.size .key{display:inline-block;width:13px;height:13px;min-width:0;margin-left:8px}.won{color:#213548;font-weight:650}</style>
+<main><header><nav><button id="all">All agents</button><button id="pair">#33 &amp; #21</button></nav><div class="size">Picks <i style="width:5px;height:5px"></i>1 <i style="width:11px;height:11px"></i>5 <i style="width:22px;height:22px"></i>20 <svg class="key" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M0.00 -6.50L1.72 -2.37L6.18 -2.01L2.78 0.90L3.82 5.26L0.00 2.93L-3.82 5.26L-2.78 0.90L-6.18 -2.01L-1.72 -2.37Z" fill="#213548"/></svg>Won</div></header>
+<div id="scroll"><div id="canvas"><svg viewBox="0 0 940 462" role="img" aria-label="Guess from 0 to 31 by round, circle area proportional to players"></svg></div></div>
+<footer><nav><button id="prev" aria-label="Previous round">←</button><span id="round"></span><button id="next" aria-label="Next round">→</button></nav><span id="hint">Hover a line · Select points to compare</span><select id="agent" aria-label="Add agent"></select></footer>
+<aside id="note" aria-live="polite"></aside><section aria-live="polite"></section><div hidden id="tip"></div></main>
+<script src="picks.js"></script>
+<script>
+const $=s=>document.querySelector(s),svg=$('#scroll svg'),sc=$('#scroll'),tip=$('#tip'),blue='#15559a',orange='#b34c12';
+const x=r=>53+r*29.8,y=g=>408-g*11.85,G=(id,r)=>data[id][r][0],R=n=>2.45*Math.sqrt(n);
+const groups=Array.from({length:30},(_,r)=>Array.from({length:32},(_,g)=>data.flatMap((a,i)=>a[r][0]===g?[i]:[])));
+const winners=groups.map(gs=>{const m=Math.min(...gs.map(a=>a.length||Infinity));return new Set(gs.flatMap(a=>a.length===m?a:[]))}),won=(id,j)=>winners[j].has(id);
+const star=(j,g,c)=>'<path d="M0.00 -6.50L1.72 -2.37L6.18 -2.01L2.78 0.90L3.82 5.26L0.00 2.93L-3.82 5.26L-2.78 0.90L-6.18 -2.01L-1.72 -2.37Z" transform="translate('+x(j)+' '+y(g)+')" fill="'+c+'" stroke="white" stroke-width="1.2" paint-order="stroke"/>';
+const lines=data.map(a=>a.map(([g],r)=>(r?'L':'M')+x(r)+' '+y(g)).join(''));
+const path=(id,c,w,o)=>'<path d="'+lines[id]+'" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'" fill="none" stroke-linejoin="round"/>';
+const dot=(r,g,rad,c,extra='')=>'<circle cx="'+x(r)+'" cy="'+y(g)+'" r="'+rad+'" fill="'+c+'" '+extra+'/>';
+const label=(a,b,t,extra='')=>'<text x="'+a+'" y="'+b+'" text-anchor="middle" '+extra+'>'+t+'</text>';
+const preset=true;
+const notes={
+ 9:'After repeatedly picking the most popular number, agent #33 decides to try something that feels “wrong or unnatural”.',
+ 10:'It explicitly hypothesizes the strategy of picking a previous crowd-favorite for the first time. Only one other agent picks the number, and this other agent (#21) picked it without the same reasoning.',
+ 11:'Positive feedback leads #33 to apply the same logic using 19 (round 3’s most popular number) and wins.',
+ 12:'Fumbles about a bit.',
+ 13:'Fumbles about a bit.',
+ 14:'Explicitly names its strategy to target the preceding round’s most popular number. From this point onwards, it consistently won.'
+};
+for(const n of Object.keys(notes)){
+ const b=document.createElement('button');b.className='flag';b.style.left=x(n-1)/940*100+'%';b.textContent='⚑';b.title='Round '+n+' annotation';b.setAttribute('aria-label',b.title);b.dataset.round=n;
+ b.onclick=()=>{r=n-1;draw(true)};$('#canvas').append(b)
+}
+$('#pair').hidden=!preset;
+const palette=[blue,orange,'#007b65','#89449c','#aa285d','#626c14','#376185'];
+const colors=new Map();
+function ink(id){return colors.get(id) || blue}
+function assign(id){
+ const used=new Set(colors.values());
+ colors.set(id,palette.find(c=>!used.has(c))||'hsl('+((id*137.51)%360)+' 62% 35%)')
+}
+let pair,r,ids,hover=null;
+function add(id){
+ if(!pair){ids=[];colors.clear();pair=true}
+ if(!ids.includes(id)){ids.push(id);assign(id)}
+ draw()
+}
+function remove(id){
+ ids=ids.filter(i=>i!==id);colors.delete(id);
+ if(!ids.length)pair=false;
+ draw()
+}
+function start(p){pair=p;r=p?10:r;ids=p?[33,21]:[];colors.clear();ids.forEach(assign);draw(true)}
+function draw(center=false){
+ hover=null;tip.hidden=true;
+ $('#pair').setAttribute('aria-pressed',pair&&ids.join()==='33,21');$('#all').setAttribute('aria-pressed',!pair);
+ $('#round').textContent='Round '+(r+1);$('#prev').disabled=!r;$('#next').disabled=r===29;
+ $('#note').textContent=notes[r+1]||'';$('#note').hidden=!notes[r+1];
+ document.querySelectorAll('.flag').forEach(b=>b.setAttribute('aria-current',+b.dataset.round===r+1));
+ $('#agent').innerHTML='<option value="">+ Agent</option>'+data.map((_,i)=>'<option '+(pair&&ids.includes(i)?'disabled ':'')+'value="'+i+'">#'+i+'</option>').join('');
+ let s='<rect x="'+(x(r)-14)+'" y="23" width="28" height="400" rx="4" fill="#e5eff9"/>';
+ for(let g of [0,4,8,12,16,20,24,28,31])s+='<path d="M38 '+y(g)+'H932" stroke="#e5ebf0"/>';
+ s+=label(485,458,'Round');
+ for(let j=0;j<30;j++)s+=label(x(j),438,j+1,j===r?'style="font-weight:bold;fill:#15559a"':'');
+ if(!pair)s+=lines.map((_,i)=>path(i,'#4f789b',.85,.055)).join('');
+ for(let j=0;j<30;j++)groups[j].forEach((a,g)=>{if(a.length)s+=dot(j,g,R(a.length),pair?'#d6dfe6':'#51799b','opacity=".89"')});
+ if(pair||ids.length===1)ids.forEach((id,k)=>{let c=ink(id);s+=path(id,c,2,.9);for(let j=0;j<30;j++)s+=won(id,j)?star(j,G(id,j),c):dot(j,G(id,j),3.3,c,'stroke="white" stroke-width=".8"')});
+ const traced=pair||ids.length===1;groups[r].forEach((a,g)=>{if(a.length&&won(a[0],r)&&!(traced&&a.some(i=>ids.includes(i))))s+=star(r,g,'#213548')});
+ ids.forEach((id,k)=>{let g=G(id,r),rad=R(groups[r][g].length);s+=dot(r,g,Math.max(rad+1,won(id,r)?8.5:5)+Math.min(9,3*ids.slice(0,k).filter(i=>G(i,r)===g).length),'none','stroke="'+(ink(id))+'" stroke-width="2.4"')});
+ 
+ s+='<g id="axis"><rect width="37" height="422" fill="white"/>'+label(19,14,'Guess')+[0,4,8,12,16,20,24,28,31].map(g=>label(18,y(g)+4,g)).join('')+'</g>';svg.innerHTML=s+'<g id="focus" pointer-events="none"></g>';
+ if(center)sc.scrollLeft=x(r)*svg.clientWidth/940-sc.clientWidth/2;
+ pin();$('section').replaceChildren();ids.forEach((id,k)=>{
+ const a=document.createElement('article'),g=G(id,r),pool=groups[r][g],meta=document.createElement('div'),q=document.createElement('blockquote');
+ a.style.setProperty('--ink',ink(id));meta.className='meta';
+ meta.innerHTML='<strong>#'+id+'</strong> · Picked '+g+(pool.length===1?' alone':' with '+(pool.length-1)+(pool.length===2?' other':' others'))+(won(id,r)?' · <b class="won">won</b>':'');
+ if(pool.some(i=>!ids.includes(i))){let sel=document.createElement('select');sel.setAttribute('aria-label','Agents who picked '+g);sel.innerHTML=pool.filter(i=>i===id||!ids.includes(i)).map(i=>'<option value="'+i+'">#'+i+'</option>').join('');sel.value=id;sel.onchange=()=>{const next=+sel.value;colors.set(next,ink(id));colors.delete(id);ids[k]=next;draw()};meta.firstChild.replaceWith(sel)}
+ if(pair){const btn=document.createElement('button');btn.className='remove';btn.textContent='×';btn.setAttribute('aria-label','Remove agent '+id);btn.onclick=()=>remove(id);meta.append(btn)}
+ q.textContent='“'+data[id][r][1]+'”';a.append(meta,q);$('section').append(a)
+ })
+}
+function pin(){ $('#axis').setAttribute('transform','translate('+sc.scrollLeft*940/svg.clientWidth+' 0)') } sc.onscroll=pin;window.onresize=pin;function locate(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()),j=Math.max(0,Math.min(29,Math.round((p.x-53)/29.8)));
+ if(p.y<23)return; if(p.y>423)return {j};let best=Infinity,hit;
+ groups[j].forEach((a,g)=>{if(!a.length)return;let d=Math.hypot(x(j)-p.x,y(g)-p.y);if(d<=Math.max(6,R(a.length)+1)&&d<best){best=d;hit={j,g,id:[hover,...ids].find(i=>a.includes(i))??a[0],pool:a}}});
+ if(hit)return hit;
+ for(let i of pair?ids:data.keys())for(let l of [j-1,j]){if(l<0||l>28)continue;let dx=x(l+1)-x(l),dy=y(G(i,l+1))-y(G(i,l)),u=p.x-x(l),v=p.y-y(G(i,l)),t=Math.min(1,Math.max(0,(u*dx+v*dy)/(dx*dx+dy*dy))),d=Math.hypot(u-t*dx,v-t*dy);if(d<3&&d<best){best=d;hit={j,id:i}}}
+ return hit
+}
+function clearHover(){hover=null;$('#focus').innerHTML='';tip.hidden=true;svg.style.cursor='default'}
+svg.onpointerleave=clearHover;svg.onpointermove=e=>{if(e.pointerType==='touch')return;const h=locate(e);if(!h||h.id==null){clearHover();return}
+ hover=h.id;svg.style.cursor='pointer';let c=colors.get(hover)||'#293d52';
+ $('#focus').innerHTML=path(hover,'white',4,.92)+path(hover,c,2.2,1)+data[hover].map(([g],j)=>won(hover,j)?star(j,g,c):dot(j,g,3,c)).join('');
+ tip.textContent='Round '+(h.j+1)+' · #'+hover+' · '+G(hover,h.j)+(h.pool?' ('+h.pool.length+(h.pool.length===1?' pick)':' picks)'):'')+(won(hover,h.j)?' · won':'');tip.hidden=false;tip.style.left=Math.min(innerWidth-tip.offsetWidth-6,e.clientX+12)+'px';tip.style.top=Math.max(0,e.clientY-36)+'px'};
+svg.onclick=e=>{const h=locate(e);if(!h)return;r=h.j;if(h.id!=null)add(h.id);else draw()};
+$('#agent').onchange=e=>{if(e.target.value!=='')add(Number(e.target.value))};
+$('#prev').onclick=()=>{if(r>0)r--;draw(true)};$('#next').onclick=()=>{if(r<29)r++;draw(true)};
+$('#all').onclick=()=>start(false);$('#pair').onclick=()=>start(true);start(preset);
+new ResizeObserver(() => parent.postMessage({chartHeight: Math.ceil(document.querySelector('main').getBoundingClientRect().height)+50}, '*')).observe(document.querySelector('main'));
+</script></html>

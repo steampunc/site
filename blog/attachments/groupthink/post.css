@@ -1,0 +1,29 @@
+/* Styles for this post only; the site-wide stylesheet is untouched. */
+
+/* Balthazar's "1" reads as a Roman "I" ("I7", "3I", list marker "I."), so digits
+   come from a local serif with lining figures. Falls back to Balthazar if none exist. */
+@font-face {
+  font-family: "Post Digits";
+  src: local("Palatino"), local("Palatino Linotype"), local("Book Antiqua"), local("Times New Roman");
+  unicode-range: U+0030-0039;
+  size-adjust: 88%;
+}
+
+/* Text column matches the charts' content width (980px frame minus its 16px padding). */
+.wrapper { margin: 40px auto; width: min(948px, calc(98vw - 32px)); }
+.content { font-family: "Post Digits", Balthazar, Georgia, serif; line-height: 1.5; }
+.content p, .content li { text-wrap: pretty; }
+.content sup { line-height: 0; }
+.content li { margin-bottom: .35em; }
+.content h3 { margin: 1.6em 0 .5em; }
+
+.plot { width: min(980px, 98vw); margin: 1.2em 50%; transform: translateX(-50%); }
+.plot iframe { display: block; border: 0; width: 100%; height: 810px; }
+.plot iframe.compact { height: 274px; }
+#note1, #note2, time { font-size: .85em; }
+
+@media (max-width: 600px) {
+  .wrapper { margin-top: 20px; }
+  .content { font-size: 1.18em; line-height: 1.45; }
+  #site-title { font-size: 2.6em; }
+}

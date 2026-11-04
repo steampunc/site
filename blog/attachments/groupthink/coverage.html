@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Distinct numbers picked per round</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#213548;font:14px/1.4 system-ui}main{max-width:820px;margin:0 auto;padding:4px 16px 2px}
+svg{display:block;width:100%;touch-action:pan-y;outline:none}svg:focus-visible{outline:2px solid #15559a;outline-offset:3px;border-radius:4px}
+text{font:13px system-ui;fill:#526678}#tip{position:fixed;pointer-events:none;background:#213548;color:white;padding:5px 9px;border-radius:4px;font-size:13px;white-space:nowrap;z-index:2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+<main>
+<svg id="chart" tabindex="0" role="img" aria-label="Distinct numbers picked each round by the 50 agents: 6 in round 1, peaking at 21 in round 21, and 19 in round 30, always below the 25.5 expected if every agent picked uniformly at random."></svg>
+<div class="sr"><table><caption>Distinct numbers picked each round (50 agents, 32 possible numbers)</caption><thead><tr><th>Round</th><th>Distinct numbers</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div hidden id="tip"></div>
+</main>
+<script>
+// Distinct numbers picked per round: the `distinct` column of analysis/per_round.csv
+// from groupthink run sheep-20260911-135904 (50 agents x 30 rounds, picks 0-31).
+const counts=[6,8,6,8,11,11,15,10,15,16,13,18,15,14,19,15,17,17,16,16,21,14,20,16,19,15,19,19,15,19];
+const uniform=32*(1-(31/32)**50); // expected distinct numbers for 50 independent uniform picks, about 25.5
+const H=268,T=26,base=238,L=52,R=30,blue='#15559a',orange='#b34c12';
+const $=s=>document.querySelector(s),svg=$('#chart'),tip=$('#tip'),main=$('main');
+let W=0,active=null;
+const x=r=>L+10+r*(W-L-10-R)/29,y=v=>base-v*(base-T)/32,end=()=>x(29)+12;
+const label=(a,b,t,extra='')=>'<text x="'+a+'" y="'+b+'" '+extra+'>'+t+'</text>';
+const dot=(r,v)=>'<circle cx="'+x(r)+'" cy="'+y(v)+'" r="4" fill="'+blue+'" stroke="white" stroke-width="2"/>';
+function draw(){
+ W=svg.getBoundingClientRect().width;if(!W)return;
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('height',H);
+ let s=label(0,12,'Distinct numbers picked');
+ for(const v of [0,8,16,24,32])s+='<path d="M'+L+' '+y(v)+'H'+end()+'" stroke="#e5ebf0"/>'+label(L-12,y(v)+4,v,'text-anchor="end"');
+ s+=label(L-12,base+21,'Round','text-anchor="end"');
+ for(const r of [1,5,10,15,20,25,30])s+=label(x(r-1),base+21,r,'text-anchor="middle"');
+ const line=counts.map((v,r)=>(r?'L':'M')+x(r)+' '+y(v)).join('');
+ s+='<path d="'+line+'L'+x(29)+' '+base+'L'+x(0)+' '+base+'Z" fill="'+blue+'" opacity=".08"/>';
+ s+='<path d="M'+L+' '+y(uniform)+'H'+end()+'" stroke="'+orange+'" stroke-width="1.5"/>';
+ s+=label(end(),y(uniform)-7,(W<600?'Uniform random: ':'Expected if picks were uniformly random: ')+uniform.toFixed(1),'text-anchor="end"');
+ s+='<path d="'+line+'" fill="none" stroke="'+blue+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+ s+=dot(0,counts[0])+label(x(0),y(counts[0])-10,counts[0],'text-anchor="middle"');
+ s+=dot(29,counts[29])+label(x(29)+9,y(counts[29])+4,counts[29]);
+ svg.innerHTML=s+'<g id="focus" pointer-events="none"></g>';
+ if(active!=null)focus(active);
+}
+function focus(r,e){
+ active=r;const v=counts[r];
+ $('#focus').innerHTML='<path d="M'+x(r)+' '+T+'V'+base+'" stroke="#9fb0bf"/>'+dot(r,v);
+ tip.textContent='Round '+(r+1)+': '+v+' of 32 numbers picked';tip.hidden=false;
+ const box=svg.getBoundingClientRect(),px=e?e.clientX:box.left+x(r),py=e?e.clientY:box.top+y(v);
+ tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,px+12))+'px';tip.style.top=Math.max(0,py-38)+'px';
+}
+function clear(){active=null;$('#focus').innerHTML='';tip.hidden=true}
+svg.onpointermove=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ if(p.x<L||p.y>base+6)return clear();focus(Math.max(0,Math.min(29,Math.round((p.x-x(0))/(x(1)-x(0))))),e)};
+svg.onpointerleave=clear;svg.onblur=clear;
+svg.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];
+ if(step){e.preventDefault();focus(active==null?(step>0?0:29):Math.max(0,Math.min(29,active+step)))}else if(e.key==='Escape')clear()};
+$('#rows').innerHTML=counts.map((v,r)=>'<tr><td>'+(r+1)+'</td><td>'+v+'</td></tr>').join('');
+new ResizeObserver(()=>{draw();parent.postMessage({chartHeight:Math.ceil(main.getBoundingClientRect().height)},'*')}).observe(main);
+</script>
